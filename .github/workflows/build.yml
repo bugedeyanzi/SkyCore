@@ -1,0 +1,60 @@
+name: build
+
+# RFG 2.0.6 的插件 jar 是 Java 25 字节码（major 69），所以 Gradle 必须跑在 JDK 25 上。
+# 编译产物要求 Java 8 字节码，所以另装一个 JDK 8 作为 toolchain。
+on:
+  push:
+    paths-ignore:
+      - '**.md'
+      - '.gitignore'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: JDK 8 (compile toolchain)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: JDK 25 (runs Gradle)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Gradle 9.9.4
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.9.4'
+
+      - name: Build
+        run: |
+          echo "JAVA_HOME      = $JAVA_HOME"
+          echo "JAVA_HOME_8_X64= $JAVA_HOME_8_X64"
+          gradle build --stacktrace --no-daemon \
+            -Porg.gradle.java.installations.paths="$JAVA_HOME_8_X64" \
+            -Porg.gradle.java.installations.auto-detect=false \
+            -Porg.gradle.java.installations.auto-download=false
+
+      - name: Report artifact
+        if: always()
+        run: |
+          ls -la build/libs || true
+          for j in build/libs/*.jar; do
+            [ -f "$j" ] || continue
+            echo "== $j =="
+            unzip -l "$j" | tail -6
+          done
+
+      - name: Upload jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: SkyCore
+          path: build/libs/*.jar
+          if-no-files-found: warn
