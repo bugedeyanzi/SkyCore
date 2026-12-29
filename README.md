@@ -4,7 +4,14 @@
 
 A from-scratch 1.12.2 world-height core mod. Default world height: **1024** blocks (64 sections); designed up to **2048** (128 sections, reserved).
 
-> 状态：**0.0.1 骨架**（配置 + API + `/skycore info` 命令）。Chunk 段存储、存档、光照、网络、渲染补丁按阶段开发中。
+**支持的版本 / Supported versions**
+
+- ✅ Forge 1.12.2（原版 / vanilla Forge）
+- ✅ Outlands
+- ✅ Cleanroom 0.7.0 之前 / Cleanroom before 0.7.0
+- ❌ Cleanroom 0.7.0 及以后 / Cleanroom 0.7.0 and later（无法启用：日志 4 行说明，游戏照常运行，不崩）
+
+> 状态：**0.0.1 骨架**（配置 + API + `/skycore info` 命令 + 加载器闸门）。Chunk 段存储、存档、光照、网络、渲染补丁按阶段开发中。
 
 ## 与 CaveBiomesAPI 的关系
 
@@ -27,7 +34,7 @@ A from-scratch 1.12.2 world-height core mod. Default world height: **1024** bloc
 
 | 阶段 | 内容 | 状态 |
 |---|---|---|
-| 0.0.1 | 骨架：配置 + API + 命令 | ✅ |
+| 0.0.1 | 骨架：配置 + API + 命令 + 加载器闸门 | ✅ |
 | 0.1.0 | Chunk 段存储扩展（64 段，1024 高） | ⏳ |
 | 0.2.0 | 存档（Anvil）扩展段 | ⏳ |
 | 0.3.0 | 光照扩展 | ⏳ |
@@ -38,12 +45,8 @@ A from-scratch 1.12.2 world-height core mod. Default world height: **1024** bloc
 
 ## 构建
 
-GitHub Actions 自动构建（push 到 `main` 触发，产物在 Actions artifact）。
-
-- Minecraft 1.12.2，Forge 14.23.5.2860
-- Java 8 字节码
-- Gradle 9.9.4 + RetroFuturaGradle 2.0.6
+GitHub Actions 自动构建（push 到 `main` 触发，产物在 Actions artifact）。构建环境是原版 Forge 1.12.2（Forge 14.23.5.2860，Java 8 字节码，Gradle 9.9.4 + RetroFuturaGradle 2.0.6）。
 
 ## 许可证
 
-待定（TBD）
+[SKYCORE LICENSE 1.1 (SKYCORE-1.1)](LICENSE.txt) —— 基于 GPL-3.0 骨架 + Section 2a（Excluded Parties，排除 Anthropic 等），不是 GNU GPL，也不是 OSI 开源许可（source-available）。
