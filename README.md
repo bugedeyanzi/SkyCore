@@ -1,0 +1,49 @@
+# SkyCore
+
+**SkyCore** — Minecraft 1.12.2 世界高度的底层核心 mod：把建筑高度从原版 256 提到 **1024**（64 段），架构预留到 **2048**（128 段）。
+
+A from-scratch 1.12.2 world-height core mod. Default world height: **1024** blocks (64 sections); designed up to **2048** (128 sections, reserved).
+
+> 状态：**0.0.1 骨架**（配置 + API + `/skycore info` 命令）。Chunk 段存储、存档、光照、网络、渲染补丁按阶段开发中。
+
+## 与 CaveBiomesAPI 的关系
+
+- SkyCore 是**独立重写**，不是 CaveBiomesAPI 的 fork
+- **不能与 CaveBiomesAPI 同时安装**（同一功能，后续版本会检测到并拒绝启动）
+- 与 RTGP 无耦合
+
+## 配置（`config/skycore.cfg`）
+
+| 键 | 默认 | 说明 |
+|---|---|---|
+| `min_world_y` | `0` | 最小世界 Y（16 的倍数） |
+| `max_world_y` | `1024` | 最大世界 Y（16 的倍数）；允许 256..2048，2048 为预留 |
+
+## 命令
+
+- `/skycore info` — 显示当前高度范围与段数
+
+## 路线图
+
+| 阶段 | 内容 | 状态 |
+|---|---|---|
+| 0.0.1 | 骨架：配置 + API + 命令 | ✅ |
+| 0.1.0 | Chunk 段存储扩展（64 段，1024 高） | ⏳ |
+| 0.2.0 | 存档（Anvil）扩展段 | ⏳ |
+| 0.3.0 | 光照扩展 | ⏳ |
+| 0.4.0 | 网络（`SPacketChunkData` 段位图 int → long） | ⏳ |
+| 0.5.0 | 世界边界 / 杂项 / 渲染 | ⏳ |
+| 0.6.0 | 生成 API + 文档 | ⏳ |
+| 1.0.0 | 2048 预留档（128 段） | ⏳ |
+
+## 构建
+
+GitHub Actions 自动构建（push 到 `main` 触发，产物在 Actions artifact）。
+
+- Minecraft 1.12.2，Forge 14.23.5.2860
+- Java 8 字节码
+- Gradle 9.9.4 + RetroFuturaGradle 2.0.6
+
+## 许可证
+
+待定（TBD）
