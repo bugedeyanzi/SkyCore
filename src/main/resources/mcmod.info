@@ -2,7 +2,7 @@
   "modid": "skycore",
   "name": "SkyCore",
   "description": "SkyCore: world height core for Minecraft 1.12.2. Extends the build height beyond 512 blocks: default 1024 (64 sections), 2048 reserved. From-scratch rewrite, not a fork of CaveBiomesAPI; do not install both. Runs on Forge 1.12.2, Outlands, and Cleanroom before 0.7.0; cannot be enabled on Cleanroom 0.7.0+.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "mcversion": "1.12.2",
   "url": "https://github.com/bugedeyanzi/SkyCore",
   "updateUrl": "",

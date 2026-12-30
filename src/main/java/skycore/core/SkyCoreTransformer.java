@@ -12,6 +12,14 @@ import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.TypeInsnNode;
+import org.objectweb.asm.tree.VarInsnNode;
+import org.objectweb.asm.tree.InsnList;
+import org.objectweb.asm.commons.ClassRemapper;
+import org.objectweb.asm.commons.Remapper;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 
 /**
  * SkyCore coremod：把 1.12.2 写死的 256 高度判断换成运行时上限（{@link SkyCoreHooks#maxY()}）。
@@ -38,6 +46,8 @@ public final class SkyCoreTransformer implements IClassTransformer {
     private static final String WORLD_PROVIDER = "net.minecraft.world.WorldProvider";
     private static final String CHUNK_CACHE = "net.minecraft.world.ChunkCache";
     private static final String ANVIL_CHUNK_LOADER = "net.minecraft.world.chunk.storage.AnvilChunkLoader";
+    private static final String SPACKET_CHUNK_DATA = "net.minecraft.network.play.server.SPacketChunkData";
+    private static final String NET_HANDLER_PLAY_CLIENT = "net.minecraft.client.network.NetHandlerPlayClient";
 
     @Override
     public byte[] transform(String name, String transformedName, byte[] basicClass) {
@@ -49,12 +59,17 @@ public final class SkyCoreTransformer implements IClassTransformer {
             if (!SkyCoreHooks.shouldTransform()) {
                 return basicClass;
             }
+            if (SPACKET_CHUNK_DATA.equals(target) || SPACKET_CHUNK_DATA.equals(name)) {
+                byte[] replacement = chunkDataReplacement();
+                return replacement != null ? replacement : basicClass;
+            }
             boolean chunk = CHUNK.equals(target) || CHUNK.equals(name);
             boolean world = WORLD.equals(target) || WORLD.equals(name);
             boolean provider = WORLD_PROVIDER.equals(target) || WORLD_PROVIDER.equals(name);
             boolean cache = CHUNK_CACHE.equals(target) || CHUNK_CACHE.equals(name);
             boolean anvil = ANVIL_CHUNK_LOADER.equals(target) || ANVIL_CHUNK_LOADER.equals(name);
-            if (!chunk && !world && !provider && !cache && !anvil) {
+            boolean netHandler = NET_HANDLER_PLAY_CLIENT.equals(target) || NET_HANDLER_PLAY_CLIENT.equals(name);
+            if (!chunk && !world && !provider && !cache && !anvil && !netHandler) {
                 return basicClass;
             }
 
@@ -76,6 +91,9 @@ public final class SkyCoreTransformer implements IClassTransformer {
             }
             if (anvil) {
                 changed |= patchAnvilChunkLoader(cn);
+            }
+            if (netHandler) {
+                changed |= patchNetHandler(cn);
             }
             if (!changed) {
                 System.out.println("[SkyCore] " + target + ": no 256-site matched (nothing changed)");
@@ -107,9 +125,31 @@ public final class SkyCoreTransformer implements IClassTransformer {
                     && "(II)Z".equals(mn.desc)) {
                 changed |= replaceConst(mn, 256, "maxY");
                 changed |= replaceConst(mn, 255, "maxYMinus1");
+            } else if ("(Lnet/minecraft/network/PacketBuffer;IZ)V".equals(mn.desc)) {
+                changed |= patchChunkRead(mn);
             }
         }
         return changed;
+    }
+
+    /** Chunk.read(PacketBuffer,int,boolean)：换成 ChunkNetHooks.readChunk（读 long 段掩码）。 */
+    private static boolean patchChunkRead(MethodNode mn) {
+        mn.instructions.clear();
+        mn.tryCatchBlocks.clear();
+        if (mn.localVariables != null) {
+            mn.localVariables.clear();
+        }
+        InsnList il = mn.instructions;
+        il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        il.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        il.add(new VarInsnNode(Opcodes.ILOAD, 2));
+        il.add(new VarInsnNode(Opcodes.ILOAD, 3));
+        il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "skycore/network/ChunkNetHooks", "readChunk",
+                "(Lnet/minecraft/world/chunk/Chunk;Lnet/minecraft/network/PacketBuffer;IZ)V", false));
+        il.add(new InsnNode(Opcodes.RETURN));
+        mn.maxStack = 4;
+        mn.maxLocals = 4;
+        return true;
     }
 
     /** 构造函数：new ExtendedBlockStorage[16] / new ClassInheritanceMultiMap[16] → sectionCount()。 */
@@ -234,6 +274,115 @@ public final class SkyCoreTransformer implements IClassTransformer {
             changed |= patchArraySize(mn, "net/minecraft/world/chunk/storage/ExtendedBlockStorage");
         }
         return changed;
+    }
+
+    // ------------------------------------------------------- NetHandlerPlayClient
+
+    /** NetHandlerPlayClient.handleChunkData：两处 256 → maxY。 */
+    private static boolean patchNetHandler(ClassNode cn) {
+        boolean changed = false;
+        for (MethodNode mn : cn.methods) {
+            if (("func_147263_a".equals(mn.name) || "handleChunkData".equals(mn.name))
+                    && "(Lnet/minecraft/network/play/server/SPacketChunkData;)V".equals(mn.desc)) {
+                changed |= replaceConst(mn, 256, "maxY");
+            }
+        }
+        return changed;
+    }
+
+    // --------------------------------------------------------- SPacketChunkData
+
+    private static volatile byte[] chunkDataReplacementBytes;
+
+    /** 用改名后的 SkyChunkPacket 代替原版 SPacketChunkData（方法名重映射到 SRG）。 */
+    private static byte[] chunkDataReplacement() {
+        byte[] cached = chunkDataReplacementBytes;
+        if (cached != null) {
+            return cached;
+        }
+        synchronized (SkyCoreTransformer.class) {
+            if (chunkDataReplacementBytes != null) {
+                return chunkDataReplacementBytes;
+            }
+            try {
+                byte[] raw = readResource("/skycore/network/SkyChunkPacket.class");
+                ClassReader cr = new ClassReader(raw);
+                ClassWriter cw = new ClassWriter(0);
+                cr.accept(new ClassRemapper(cw, new ChunkPacketRemapper()), 0);
+                chunkDataReplacementBytes = cw.toByteArray();
+                System.out.println("[SkyCore] built SPacketChunkData replacement");
+                return chunkDataReplacementBytes;
+            } catch (Throwable t) {
+                System.err.println("[SkyCore] failed to build SPacketChunkData replacement: " + t);
+                t.printStackTrace();
+                return null;
+            }
+        }
+    }
+
+    private static byte[] readResource(String path) throws IOException {
+        InputStream in = SkyCoreTransformer.class.getResourceAsStream(path);
+        if (in == null) {
+            throw new IOException("missing resource " + path);
+        }
+        try {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+            }
+            return out.toByteArray();
+        } finally {
+            in.close();
+        }
+    }
+
+    private static final class ChunkPacketRemapper extends Remapper {
+        private static final String FROM = "skycore/network/SkyChunkPacket";
+        private static final String TO = "net/minecraft/network/play/server/SPacketChunkData";
+
+        @Override
+        public String map(String internalName) {
+            if (FROM.equals(internalName)) {
+                return TO;
+            }
+            return internalName;
+        }
+
+        @Override
+        public String mapMethodName(String owner, String name, String descriptor) {
+            if (FROM.equals(owner) || TO.equals(owner)) {
+                if ("readPacketData".equals(name)) {
+                    return "func_148837_a";
+                }
+                if ("writePacketData".equals(name)) {
+                    return "func_148840_b";
+                }
+                if ("processPacket".equals(name)) {
+                    return "func_148833_a";
+                }
+                if ("getChunkX".equals(name)) {
+                    return "func_149273_e";
+                }
+                if ("getChunkZ".equals(name)) {
+                    return "func_149271_f";
+                }
+                if ("isFullChunk".equals(name)) {
+                    return "func_149274_i";
+                }
+                if ("getExtractedSize".equals(name)) {
+                    return "func_149276_g";
+                }
+                if ("getTileEntityTags".equals(name)) {
+                    return "func_189554_f";
+                }
+                if ("getReadBuffer".equals(name)) {
+                    return "func_186946_a";
+                }
+            }
+            return name;
+        }
     }
 
     // ------------------------------------------------------------------ helpers

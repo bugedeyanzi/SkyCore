@@ -1,5 +1,23 @@
 # SkyCore 更新日志 / Changelog
 
+## 0.3.0 — 2026-12-30
+
+网络：段位图 int → long（64 段）。
+
+- 新增 `skycore.network.SkyChunkPacket`：SkyCore 版 SPacketChunkData 替代实现（由 transformer 改名替换）
+  - 线格式：chunkX、chunkZ、fullChunk、sectionMask(long)、bufferLen(varint)、buffer、tileEntityTags
+  - buffer 前 8 字节 = long sectionMask（给 Chunk.read 用）
+  - 全量包（filter == 65535）发送全部 64 段；部分包（int filter）只映射 0..31 段
+- `SkyCoreTransformer`：
+  - 加载 `SPacketChunkData` 时整包替换
+  - `Chunk.read(PacketBuffer,int,boolean)` 换成 `skycore.network.ChunkNetHooks.readChunk`（读 long 掩码）
+  - `NetHandlerPlayClient.handleChunkData` 两处 256 → maxY
+- `SkyNetHooks.dispatchChunkData`（反射调 `handleChunkData`）
+- 版本号 0.3.0
+
+> ⚠️ 已知未做：`PlayerChunkMapEntry` 的 `changedSectionFilter` / `changedBlocks`（short，y 只有 8 位）还是旧编码 →
+> 高处方块的**增量更新**位置会错（幽灵块）。渲染 / 光照 / 边界也还没适配，别实机。
+
 ## 0.2.0 — 2026-12-30
 
 Anvil 存档适配（读档段数组）。
