@@ -1,5 +1,20 @@
 # SkyCore 更新日志 / Changelog
 
+## 0.4.0 — 2026-12-30
+
+光照：按段数扩展（不再写死 16 段）。
+
+- 新增 `skycore.light.ChunkLightHooks`：`Chunk.enqueueRelightChecks()` 的扩展版
+  - 原版写死 4096（16 段 × 256），只覆盖 Y 0..255；SkyCore 版按 `sectionCount * 256` 覆盖全部段
+  - `queuedLightChecks` 通过反射读写（`queuedLightChecks` / `field_76649_t`）
+- `SkyCoreHooks.lightCheckLimit()`：`sectionCount() * 256`
+- `SkyCoreTransformer`：
+  - `Chunk.<init>(World,int,int)` 里的 `4096` → `lightCheckLimit()`
+  - `Chunk.enqueueRelightChecks()` → `ChunkLightHooks.enqueueRelightChecks`
+- 版本号 0.4.0
+
+> ⚠️ 仍未实机验证；`PlayerChunkMapEntry` 高处增量更新（8 位 y）与渲染还没做。
+
 ## 0.3.0 — 2026-12-30
 
 网络：段位图 int → long（64 段）。

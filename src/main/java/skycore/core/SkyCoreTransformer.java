@@ -118,6 +118,10 @@ public final class SkyCoreTransformer implements IClassTransformer {
         for (MethodNode mn : cn.methods) {
             if ("<init>".equals(mn.name) && "(Lnet/minecraft/world/World;II)V".equals(mn.desc)) {
                 changed |= patchChunkCtor(mn);
+                changed |= replaceConst(mn, 4096, "lightCheckLimit");
+            } else if (("func_76594_o".equals(mn.name) || "enqueueRelightChecks".equals(mn.name))
+                    && "()V".equals(mn.desc)) {
+                changed |= patchEnqueueRelightChecks(mn);
             } else if (("func_76615_h".equals(mn.name) || "relightBlock".equals(mn.name))
                     && "(III)V".equals(mn.desc)) {
                 changed |= dropHeightMask(mn);
@@ -130,6 +134,23 @@ public final class SkyCoreTransformer implements IClassTransformer {
             }
         }
         return changed;
+    }
+
+    /** Chunk.enqueueRelightChecks()：换成 ChunkLightHooks.enqueueRelightChecks（覆盖全部段）。 */
+    private static boolean patchEnqueueRelightChecks(MethodNode mn) {
+        mn.instructions.clear();
+        mn.tryCatchBlocks.clear();
+        if (mn.localVariables != null) {
+            mn.localVariables.clear();
+        }
+        InsnList il = mn.instructions;
+        il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "skycore/light/ChunkLightHooks", "enqueueRelightChecks",
+                "(Lnet/minecraft/world/chunk/Chunk;)V", false));
+        il.add(new InsnNode(Opcodes.RETURN));
+        mn.maxStack = 1;
+        mn.maxLocals = 1;
+        return true;
     }
 
     /** Chunk.read(PacketBuffer,int,boolean)：换成 ChunkNetHooks.readChunk（读 long 段掩码）。 */

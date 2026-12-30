@@ -11,7 +11,7 @@ A from-scratch 1.12.2 world-height core mod. Default world height: **1024** bloc
 - ✅ Cleanroom 0.7.0 之前 / Cleanroom before 0.7.0
 - ❌ Cleanroom 0.7.0 及以后 / Cleanroom 0.7.0 and later（无法启用：日志 4 行说明，游戏照常运行，不崩）
 
-> ⚠️ 状态：**0.3.0** —— Chunk 段存储（64 段 = 1024 高）+ 高度判断 + Anvil 存读档 + 网络段位图（long）已构建。仍**不建议实机**：`PlayerChunkMapEntry` 高处方块增量更新（8 位 y 编码）未改、渲染 / 光照还没适配。
+> ⚠️ 状态：**0.4.0** —— Chunk 段存储（64 段 = 1024 高）+ 高度判断 + Anvil 存读档 + 网络段位图（long）+ 光照段循环已构建。仍**不建议实机**：`PlayerChunkMapEntry` 高处增量更新（8 位 y 编码）未改、渲染还没适配。
 
 ## 与 CaveBiomesAPI 的关系
 
@@ -38,7 +38,7 @@ A from-scratch 1.12.2 world-height core mod. Default world height: **1024** bloc
 | 0.1.0 | Chunk 段存储扩展（64 段，1024 高）+ coremod | ✅ |
 | 0.2.0 | 存档（Anvil）扩展段 | ✅ |
 | 0.3.0 | 网络：`SPacketChunkData` 段位图 int → long（整包替换） | ✅ |
-| 0.4.0 | 光照扩展 | ⏳ |
+| 0.4.0 | 光照扩展（enqueueRelightChecks 覆盖全部段） | ✅ |
 | 0.5.0 | 世界边界 / 杂项 / 渲染 | ⏳ |
 | 0.6.0 | 生成 API + 文档 | ⏳ |
 | 1.0.0 | 2048 预留档（128 段） | ⏳ |

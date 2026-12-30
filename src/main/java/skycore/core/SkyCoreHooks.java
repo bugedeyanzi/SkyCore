@@ -41,6 +41,11 @@ public final class SkyCoreHooks {
         return (maxY - minY) >> 4;
     }
 
+    /** 光照检查队列上限：每段 256 个位置（16 x 16）。原版写死 4096 = 16 段。 */
+    public static int lightCheckLimit() {
+        return sectionCount() * 256;
+    }
+
     public static void setRange(int min, int max) {
         minY = min;
         maxY = max;
