@@ -2,6 +2,8 @@
 
 ## 0.1.0 — 2026-12-30
 
+> ⚠️ 0.1.0 不能用于实际游戏：网络包与 Anvil 存档补丁未做（会崩/丢区块数据）。
+
 Chunk 段存储扩展（64 段 = 1024 高）—— 第一个 coremod 版本。
 
 ### coremod（IFMLLoadingPlugin + ASM，无 Mixin 依赖）

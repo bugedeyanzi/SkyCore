@@ -11,7 +11,7 @@ A from-scratch 1.12.2 world-height core mod. Default world height: **1024** bloc
 - ✅ Cleanroom 0.7.0 之前 / Cleanroom before 0.7.0
 - ❌ Cleanroom 0.7.0 及以后 / Cleanroom 0.7.0 and later（无法启用：日志 4 行说明，游戏照常运行，不崩）
 
-> 状态：**0.1.0** —— Chunk 段存储扩展（64 段 = 1024 高）+ 高度判断 coremod 已完成（未实机测试）。存档、光照、网络、渲染补丁按阶段开发中。
+> ⚠️ 状态：**0.1.0** —— Chunk 段存储扩展（64 段 = 1024 高）+ 高度判断 coremod 已构建，但**还不能进游戏**：网络包（32 位段位图）与 Anvil 存档（16 段数组）尚未适配，进世界会崩/丢区块数据。下一步：0.2.0 存档、0.4.0 网络。
 
 ## 与 CaveBiomesAPI 的关系
 
