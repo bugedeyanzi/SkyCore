@@ -7,6 +7,7 @@ import org.apache.logging.log4j.Logger;
 import skycore.api.WorldHeightAPI;
 import skycore.command.CommandSkyCore;
 import skycore.compat.LoaderGate;
+import skycore.core.SkyCoreHooks;
 
 @Mod(
         modid = SkyCore.MOD_ID,
@@ -18,7 +19,7 @@ public final class SkyCore {
 
     public static final String MOD_ID = "skycore";
     public static final String MOD_NAME = "SkyCore";
-    public static final String VERSION = "0.0.1";
+    public static final String VERSION = "0.1.0";
 
     private static Logger logger;
 
@@ -35,6 +36,7 @@ public final class SkyCore {
             return;
         }
         SkyCoreConfig.load(event.getSuggestedConfigurationFile());
+        SkyCoreHooks.setRange(SkyCoreConfig.getMinWorldY(), SkyCoreConfig.getMaxWorldY());
         logger.info("[SkyCore] {} loaded: world height {}..{} ({} sections); reserved max {} ({} sections).",
                 VERSION,
                 WorldHeightAPI.getMinY(), WorldHeightAPI.getMaxY(), WorldHeightAPI.getSectionCount(),

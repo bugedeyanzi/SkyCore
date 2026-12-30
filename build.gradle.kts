@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "skycore"
-version = "0.0.1"
+version = "0.1.0"
 
 base {
     archivesName.set("SkyCore-1.12.2")
@@ -16,6 +16,12 @@ minecraft {
 
 repositories {
     mavenCentral()
+    maven { url = uri("https://maven.minecraftforge.net/") }
+}
+
+dependencies {
+    // coremod 用的 ASM（生产环境由 Forge 自带的 asm-debug-all:5.2 提供）
+    compileOnly("org.ow2.asm:asm-debug-all:5.2")
 }
 
 java {
@@ -35,7 +41,9 @@ tasks.withType<Jar> {
     manifest {
         attributes(
             "Implementation-Title" to "SkyCore",
-            "Implementation-Version" to project.version
+            "Implementation-Version" to project.version,
+            "FMLCorePlugin" to "skycore.core.SkyCorePlugin",
+            "FMLCorePluginContainsFMLMod" to "true"
         )
     }
 }

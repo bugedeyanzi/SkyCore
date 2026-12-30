@@ -9,7 +9,7 @@ import java.io.File;
  * SkyCore 配置。
  *
  * <p>高度范围按 16 的倍数对齐；段数最多 {@link #RESERVED_MAX_SECTIONS}（128 段 = 2048 格）。
- * 0.0.1 只有配置与查询，Chunk / 存档 / 光照 / 网络 / 渲染的扩展在后续阶段接入。</p>
+ * 0.1.x 只支持 min_world_y = 0（负的 minY 预留到后续版本）。</p>
  */
 public final class SkyCoreConfig {
 
@@ -37,8 +37,9 @@ public final class SkyCoreConfig {
         Configuration cfg = new Configuration(file);
         cfg.load();
 
-        int min = cfg.getInt("min_world_y", "world", 0, -256, 0,
-                "Minimum world Y coordinate. Must be a multiple of 16.");
+        // 0.1.x：min 固定 0；负的 min_world_y 预留到后续版本（需要带偏移的段索引）。
+        int min = cfg.getInt("min_world_y", "world", 0, 0, 0,
+                "Minimum world Y coordinate. Must be 0 in 0.1.x (negative values are reserved for a later version).");
         int max = cfg.getInt("max_world_y", "world", DEFAULT_MAX_Y, 256, RESERVED_MAX_Y,
                 "Maximum world Y coordinate. Must be a multiple of 16. "
                         + DEFAULT_MAX_Y + " (64 sections) is the default; "

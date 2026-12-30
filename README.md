@@ -11,7 +11,7 @@ A from-scratch 1.12.2 world-height core mod. Default world height: **1024** bloc
 - ✅ Cleanroom 0.7.0 之前 / Cleanroom before 0.7.0
 - ❌ Cleanroom 0.7.0 及以后 / Cleanroom 0.7.0 and later（无法启用：日志 4 行说明，游戏照常运行，不崩）
 
-> 状态：**0.0.1 骨架**（配置 + API + `/skycore info` 命令 + 加载器闸门）。Chunk 段存储、存档、光照、网络、渲染补丁按阶段开发中。
+> 状态：**0.1.0** —— Chunk 段存储扩展（64 段 = 1024 高）+ 高度判断 coremod 已完成（未实机测试）。存档、光照、网络、渲染补丁按阶段开发中。
 
 ## 与 CaveBiomesAPI 的关系
 
@@ -35,7 +35,7 @@ A from-scratch 1.12.2 world-height core mod. Default world height: **1024** bloc
 | 阶段 | 内容 | 状态 |
 |---|---|---|
 | 0.0.1 | 骨架：配置 + API + 命令 + 加载器闸门 | ✅ |
-| 0.1.0 | Chunk 段存储扩展（64 段，1024 高） | ⏳ |
+| 0.1.0 | Chunk 段存储扩展（64 段，1024 高）+ coremod | ✅ |
 | 0.2.0 | 存档（Anvil）扩展段 | ⏳ |
 | 0.3.0 | 光照扩展 | ⏳ |
 | 0.4.0 | 网络（`SPacketChunkData` 段位图 int → long） | ⏳ |
