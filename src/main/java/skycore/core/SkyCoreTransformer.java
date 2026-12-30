@@ -37,6 +37,7 @@ public final class SkyCoreTransformer implements IClassTransformer {
     private static final String WORLD = "net.minecraft.world.World";
     private static final String WORLD_PROVIDER = "net.minecraft.world.WorldProvider";
     private static final String CHUNK_CACHE = "net.minecraft.world.ChunkCache";
+    private static final String ANVIL_CHUNK_LOADER = "net.minecraft.world.chunk.storage.AnvilChunkLoader";
 
     @Override
     public byte[] transform(String name, String transformedName, byte[] basicClass) {
@@ -52,7 +53,8 @@ public final class SkyCoreTransformer implements IClassTransformer {
             boolean world = WORLD.equals(target) || WORLD.equals(name);
             boolean provider = WORLD_PROVIDER.equals(target) || WORLD_PROVIDER.equals(name);
             boolean cache = CHUNK_CACHE.equals(target) || CHUNK_CACHE.equals(name);
-            if (!chunk && !world && !provider && !cache) {
+            boolean anvil = ANVIL_CHUNK_LOADER.equals(target) || ANVIL_CHUNK_LOADER.equals(name);
+            if (!chunk && !world && !provider && !cache && !anvil) {
                 return basicClass;
             }
 
@@ -71,6 +73,9 @@ public final class SkyCoreTransformer implements IClassTransformer {
             }
             if (cache) {
                 changed |= patchChunkCache(cn);
+            }
+            if (anvil) {
+                changed |= patchAnvilChunkLoader(cn);
             }
             if (!changed) {
                 System.out.println("[SkyCore] " + target + ": no 256-site matched (nothing changed)");
@@ -110,12 +115,27 @@ public final class SkyCoreTransformer implements IClassTransformer {
     /** 构造函数：new ExtendedBlockStorage[16] / new ClassInheritanceMultiMap[16] → sectionCount()。 */
     private static boolean patchChunkCtor(MethodNode mn) {
         boolean changed = false;
+        changed |= patchArraySize(mn, "net/minecraft/world/chunk/storage/ExtendedBlockStorage");
+        changed |= patchArraySize(mn, "net/minecraft/util/ClassInheritanceMultiMap");
+        return changed;
+    }
+
+    /**
+     * 把 {@code BIPUSH/SIPUSH 16; ANEWARRAY <arrayDesc>} 里的 16 换成
+     * {@code INVOKESTATIC SkyCoreHooks.sectionCount()I}（栈效果一致，原有栈帧不变）。
+     */
+    private static boolean patchArraySize(MethodNode mn, String arrayDesc) {
+        boolean changed = false;
         for (AbstractInsnNode insn : mn.instructions.toArray()) {
             if (!(insn instanceof IntInsnNode)) {
                 continue;
             }
             IntInsnNode push = (IntInsnNode) insn;
-            if (push.getOpcode() != Opcodes.BIPUSH || push.operand != 16) {
+            int op = push.getOpcode();
+            if (op != Opcodes.BIPUSH && op != Opcodes.SIPUSH) {
+                continue;
+            }
+            if (push.operand != 16) {
                 continue;
             }
             AbstractInsnNode next = nextReal(push);
@@ -126,8 +146,7 @@ public final class SkyCoreTransformer implements IClassTransformer {
             if (arr.getOpcode() != Opcodes.ANEWARRAY) {
                 continue;
             }
-            if (!"net/minecraft/world/chunk/storage/ExtendedBlockStorage".equals(arr.desc)
-                    && !"net/minecraft/util/ClassInheritanceMultiMap".equals(arr.desc)) {
+            if (!arrayDesc.equals(arr.desc)) {
                 continue;
             }
             mn.instructions.set(push,
@@ -202,6 +221,17 @@ public final class SkyCoreTransformer implements IClassTransformer {
         boolean changed = false;
         for (MethodNode mn : cn.methods) {
             changed |= replaceConst(mn, 256, "maxY");
+        }
+        return changed;
+    }
+
+    // ---------------------------------------------------------- AnvilChunkLoader
+
+    /** AnvilChunkLoader：读档时 new ExtendedBlockStorage[16] → sectionCount()（否则 setStorageArrays 长度不符，区块变空）。 */
+    private static boolean patchAnvilChunkLoader(ClassNode cn) {
+        boolean changed = false;
+        for (MethodNode mn : cn.methods) {
+            changed |= patchArraySize(mn, "net/minecraft/world/chunk/storage/ExtendedBlockStorage");
         }
         return changed;
     }

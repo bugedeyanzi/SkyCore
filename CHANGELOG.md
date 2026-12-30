@@ -1,5 +1,15 @@
 # SkyCore 更新日志 / Changelog
 
+## 0.2.0 — 2026-12-30
+
+Anvil 存档适配（读档段数组）。
+
+- coremod 新增目标 `net.minecraft.world.chunk.storage.AnvilChunkLoader`：
+  `readChunkFromNBT` 里的 `new ExtendedBlockStorage[16]` → `sectionCount()`（此前与 64 段长度不符，`setStorageArrays` 不拷贝 → 读档区块变空）
+- 版本号 0.2.0
+
+> ⚠️ 0.2.0 仍不能进游戏：网络包 `SPacketChunkData`（32 位段位图）还没适配（0.4.0）。
+
 ## 0.1.0 — 2026-12-30
 
 > ⚠️ 0.1.0 不能用于实际游戏：网络包与 Anvil 存档补丁未做（会崩/丢区块数据）。
