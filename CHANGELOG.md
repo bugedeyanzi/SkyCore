@@ -1,5 +1,14 @@
 # SkyCore 更新日志 / Changelog
 
+## 0.6.1 — 2026-12-31
+
+世界边界 / 杂项：把剩余写死 256 的地方接到 maxY。
+
+- `CommandBase.parseBlockPos`（func_175757_a）：Y 参数范围 0..256 → 0..maxY（/fill /clone /testforblocks 等所有用坐标的命令都能填到高处）
+- `CommandFill` / `CommandClone` / `CommandCompare` 的 execute（func_184881_a）：`< 256` → `< maxY()`
+- `Entity.preparePlayerToSpawn`（func_70065_x）：`posY < 256.0D` → `< maxYDouble()`（出生点在高处的玩家不被钳到 256）
+- 版本号 0.6.1（0.6.0 已发布，本批改动按补丁位走 0.6.1）
+
 ## 0.6.0 — 2026-12-31
 
 渲染：客户端垂直渲染格 16 段 → 64 段。

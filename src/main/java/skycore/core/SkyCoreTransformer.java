@@ -51,6 +51,11 @@ public final class SkyCoreTransformer implements IClassTransformer {
     private static final String PLAYER_CHUNK_MAP_ENTRY = "net.minecraft.server.management.PlayerChunkMapEntry";
     private static final String VIEW_FRUSTUM = "net.minecraft.client.renderer.ViewFrustum";
     private static final String RENDER_GLOBAL = "net.minecraft.client.renderer.RenderGlobal";
+    private static final String COMMAND_BASE = "net.minecraft.command.CommandBase";
+    private static final String COMMAND_FILL = "net.minecraft.command.CommandFill";
+    private static final String COMMAND_CLONE = "net.minecraft.command.CommandClone";
+    private static final String COMMAND_COMPARE = "net.minecraft.command.CommandCompare";
+    private static final String ENTITY = "net.minecraft.entity.Entity";
 
     @Override
     public byte[] transform(String name, String transformedName, byte[] basicClass) {
@@ -75,8 +80,14 @@ public final class SkyCoreTransformer implements IClassTransformer {
             boolean chunkMapEntry = PLAYER_CHUNK_MAP_ENTRY.equals(target) || PLAYER_CHUNK_MAP_ENTRY.equals(name);
             boolean viewFrustum = VIEW_FRUSTUM.equals(target) || VIEW_FRUSTUM.equals(name);
             boolean renderGlobal = RENDER_GLOBAL.equals(target) || RENDER_GLOBAL.equals(name);
+            boolean commandBase = COMMAND_BASE.equals(target) || COMMAND_BASE.equals(name);
+            boolean commandFill = COMMAND_FILL.equals(target) || COMMAND_FILL.equals(name);
+            boolean commandClone = COMMAND_CLONE.equals(target) || COMMAND_CLONE.equals(name);
+            boolean commandCompare = COMMAND_COMPARE.equals(target) || COMMAND_COMPARE.equals(name);
+            boolean entity = ENTITY.equals(target) || ENTITY.equals(name);
             if (!chunk && !world && !provider && !cache && !anvil && !netHandler && !chunkMapEntry
-                    && !viewFrustum && !renderGlobal) {
+                    && !viewFrustum && !renderGlobal && !commandBase && !commandFill && !commandClone
+                    && !commandCompare && !entity) {
                 return basicClass;
             }
 
@@ -110,6 +121,15 @@ public final class SkyCoreTransformer implements IClassTransformer {
             }
             if (renderGlobal) {
                 changed |= patchRenderGlobal(cn);
+            }
+            if (commandBase) {
+                changed |= patchCommandBase(cn);
+            }
+            if (commandFill || commandClone || commandCompare) {
+                changed |= patchCommandExecute(cn);
+            }
+            if (entity) {
+                changed |= patchEntity(cn);
             }
             if (!changed) {
                 System.out.println("[SkyCore] " + target + ": no 256-site matched (nothing changed)");
@@ -309,6 +329,41 @@ public final class SkyCoreTransformer implements IClassTransformer {
         boolean changed = false;
         for (MethodNode mn : cn.methods) {
             changed |= patchArraySize(mn, "net/minecraft/world/chunk/storage/ExtendedBlockStorage");
+        }
+        return changed;
+    }
+
+    // ------------------------------------------------------- commands / entity
+
+    /** CommandBase.parseBlockPos：Y 参数范围 0..256 → 0..maxY。 */
+    private static boolean patchCommandBase(ClassNode cn) {
+        boolean changed = false;
+        for (MethodNode mn : cn.methods) {
+            if ("func_175757_a".equals(mn.name) || "parseBlockPos".equals(mn.name)) {
+                changed |= replaceConst(mn, 256, "maxY");
+            }
+        }
+        return changed;
+    }
+
+    /** CommandFill / CommandClone / CommandCompare 的 execute：Y 边界 256 → maxY。 */
+    private static boolean patchCommandExecute(ClassNode cn) {
+        boolean changed = false;
+        for (MethodNode mn : cn.methods) {
+            if ("func_184881_a".equals(mn.name) || "execute".equals(mn.name)) {
+                changed |= replaceConst(mn, 256, "maxY");
+            }
+        }
+        return changed;
+    }
+
+    /** Entity.preparePlayerToSpawn：posY &lt; 256.0D → &lt; maxYDouble()。 */
+    private static boolean patchEntity(ClassNode cn) {
+        boolean changed = false;
+        for (MethodNode mn : cn.methods) {
+            if ("func_70065_x".equals(mn.name) || "preparePlayerToSpawn".equals(mn.name)) {
+                changed |= replaceDoubleConst(mn, 256.0D, "maxYDouble");
+            }
         }
         return changed;
     }

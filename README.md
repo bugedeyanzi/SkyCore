@@ -40,8 +40,8 @@ A from-scratch 1.12.2 world-height core mod. Default world height: **1024** bloc
 | 0.3.0 | 网络：`SPacketChunkData` 段位图 int → long（整包替换） | ✅ |
 | 0.4.0 | 光照扩展（enqueueRelightChecks 覆盖全部段） | ✅ |
 | 0.5.0 | 服务端增量更新（PlayerChunkMapEntry 高处改动） | ✅ |
-| 0.5.1 | 世界边界 / 杂项 | ⏳ |
 | 0.6.0 | 渲染（ViewFrustum 渲染格 16→64 段、RenderGlobal 256→maxY） | ✅ |
+| 0.6.1 | 世界边界 / 杂项（命令 Y 限制、实体出生钳制） | ✅ |
 | 0.7.0 | 生成 API + 文档 | ⏳ |
 | 1.0.0 | 2048 预留档（128 段） | ⏳ |
 

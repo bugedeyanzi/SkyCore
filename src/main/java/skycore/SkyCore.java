@@ -19,7 +19,7 @@ public final class SkyCore {
 
     public static final String MOD_ID = "skycore";
     public static final String MOD_NAME = "SkyCore";
-    public static final String VERSION = "0.6.0";
+    public static final String VERSION = "0.6.1";
 
     private static Logger logger;
 
