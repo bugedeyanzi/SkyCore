@@ -48,6 +48,7 @@ public final class SkyCoreTransformer implements IClassTransformer {
     private static final String ANVIL_CHUNK_LOADER = "net.minecraft.world.chunk.storage.AnvilChunkLoader";
     private static final String SPACKET_CHUNK_DATA = "net.minecraft.network.play.server.SPacketChunkData";
     private static final String NET_HANDLER_PLAY_CLIENT = "net.minecraft.client.network.NetHandlerPlayClient";
+    private static final String PLAYER_CHUNK_MAP_ENTRY = "net.minecraft.server.management.PlayerChunkMapEntry";
 
     @Override
     public byte[] transform(String name, String transformedName, byte[] basicClass) {
@@ -69,7 +70,8 @@ public final class SkyCoreTransformer implements IClassTransformer {
             boolean cache = CHUNK_CACHE.equals(target) || CHUNK_CACHE.equals(name);
             boolean anvil = ANVIL_CHUNK_LOADER.equals(target) || ANVIL_CHUNK_LOADER.equals(name);
             boolean netHandler = NET_HANDLER_PLAY_CLIENT.equals(target) || NET_HANDLER_PLAY_CLIENT.equals(name);
-            if (!chunk && !world && !provider && !cache && !anvil && !netHandler) {
+            boolean chunkMapEntry = PLAYER_CHUNK_MAP_ENTRY.equals(target) || PLAYER_CHUNK_MAP_ENTRY.equals(name);
+            if (!chunk && !world && !provider && !cache && !anvil && !netHandler && !chunkMapEntry) {
                 return basicClass;
             }
 
@@ -94,6 +96,9 @@ public final class SkyCoreTransformer implements IClassTransformer {
             }
             if (netHandler) {
                 changed |= patchNetHandler(cn);
+            }
+            if (chunkMapEntry) {
+                changed |= patchPlayerChunkMapEntry(cn);
             }
             if (!changed) {
                 System.out.println("[SkyCore] " + target + ": no 256-site matched (nothing changed)");
@@ -295,6 +300,70 @@ public final class SkyCoreTransformer implements IClassTransformer {
             changed |= patchArraySize(mn, "net/minecraft/world/chunk/storage/ExtendedBlockStorage");
         }
         return changed;
+    }
+
+    // ------------------------------------------------------ PlayerChunkMapEntry
+
+    /** PlayerChunkMapEntry：blockChanged(int,int,int) 与 update() 换 hook（高处增量更新）。 */
+    private static boolean patchPlayerChunkMapEntry(ClassNode cn) {
+        boolean changed = false;
+        for (MethodNode mn : cn.methods) {
+            if (("func_187265_a".equals(mn.name) || "blockChanged".equals(mn.name))
+                    && "(III)V".equals(mn.desc)) {
+                changed |= replaceBodyWithHook(mn, "skycore/management/ChunkMapEntryHooks", "blockChanged",
+                        "(Ljava/lang/Object;III)V");
+            } else if (("func_187280_d".equals(mn.name) || "update".equals(mn.name))
+                    && "()V".equals(mn.desc)) {
+                changed |= replaceBodyWithHook(mn, "skycore/management/ChunkMapEntryHooks", "update",
+                        "(Ljava/lang/Object;)V");
+            }
+        }
+        return changed;
+    }
+
+    /** 把实例方法体换成 this（+ 原参数）传给静态 hook 的调用。 */
+    private static boolean replaceBodyWithHook(MethodNode mn, String hookOwner, String hookName, String hookDesc) {
+        mn.instructions.clear();
+        mn.tryCatchBlocks.clear();
+        if (mn.localVariables != null) {
+            mn.localVariables.clear();
+        }
+        InsnList il = mn.instructions;
+        int slot = 0;
+        il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        slot = 1;
+        int i = mn.desc.indexOf('(') + 1;
+        while (i < mn.desc.length() && mn.desc.charAt(i) != ')') {
+            char c = mn.desc.charAt(i);
+            if (c == 'I' || c == 'Z' || c == 'B' || c == 'S' || c == 'C') {
+                il.add(new VarInsnNode(Opcodes.ILOAD, slot));
+                slot += 1;
+                i += 1;
+            } else if (c == 'J') {
+                il.add(new VarInsnNode(Opcodes.LLOAD, slot));
+                slot += 2;
+                i += 1;
+            } else if (c == 'D') {
+                il.add(new VarInsnNode(Opcodes.DLOAD, slot));
+                slot += 2;
+                i += 1;
+            } else if (c == 'F') {
+                il.add(new VarInsnNode(Opcodes.FLOAD, slot));
+                slot += 1;
+                i += 1;
+            } else if (c == 'L') {
+                il.add(new VarInsnNode(Opcodes.ALOAD, slot));
+                slot += 1;
+                i = mn.desc.indexOf(';', i) + 1;
+            } else {
+                i += 1;
+            }
+        }
+        il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, hookOwner, hookName, hookDesc, false));
+        il.add(new InsnNode(Opcodes.RETURN));
+        mn.maxStack = 8;
+        mn.maxLocals = slot;
+        return true;
     }
 
     // ------------------------------------------------------- NetHandlerPlayClient

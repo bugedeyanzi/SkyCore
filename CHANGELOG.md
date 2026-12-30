@@ -1,5 +1,20 @@
 # SkyCore 更新日志 / Changelog
 
+## 0.5.0 — 2026-12-30
+
+服务端增量更新：高处方块改动（section ≥ 32）。
+
+- 新增 `skycore.management.ChunkMapEntryHooks`：替换 `PlayerChunkMapEntry.blockChanged(int,int,int)` 与 `update()`
+  - 原版 `changedBlocks` 是 `short[]`（x<<12 | z<<8 | y，y 只有 8 位）→ 只能表示 0..255
+  - 原版 `changedSectionFilter` 是 int（1 << (y>>4)）→ 只覆盖 0..31 段
+  - SkyCore：section ≥ 32 的改动直接发整块 chunk 全量包 `SPacketChunkData(chunk, 65535)` 并清空 pending；
+    0..31 段仍走原版 `short` 短包路径（高处方块不再出现幽灵块）
+  - update()：changes == 1 → `SPacketBlockChange`；≥ 64 → 部分 chunk 包；其余 → `SPacketMultiBlockChange`
+  - 字段/方法全用反射（SRG/MCP 双名）
+- 版本号 0.5.0
+
+> ⚠️ 仍未实机验证；渲染（RenderChunk/ViewFrustum 段数）还没做。
+
 ## 0.4.0 — 2026-12-30
 
 光照：按段数扩展（不再写死 16 段）。
