@@ -49,6 +49,8 @@ public final class SkyCoreTransformer implements IClassTransformer {
     private static final String SPACKET_CHUNK_DATA = "net.minecraft.network.play.server.SPacketChunkData";
     private static final String NET_HANDLER_PLAY_CLIENT = "net.minecraft.client.network.NetHandlerPlayClient";
     private static final String PLAYER_CHUNK_MAP_ENTRY = "net.minecraft.server.management.PlayerChunkMapEntry";
+    private static final String VIEW_FRUSTUM = "net.minecraft.client.renderer.ViewFrustum";
+    private static final String RENDER_GLOBAL = "net.minecraft.client.renderer.RenderGlobal";
 
     @Override
     public byte[] transform(String name, String transformedName, byte[] basicClass) {
@@ -71,7 +73,10 @@ public final class SkyCoreTransformer implements IClassTransformer {
             boolean anvil = ANVIL_CHUNK_LOADER.equals(target) || ANVIL_CHUNK_LOADER.equals(name);
             boolean netHandler = NET_HANDLER_PLAY_CLIENT.equals(target) || NET_HANDLER_PLAY_CLIENT.equals(name);
             boolean chunkMapEntry = PLAYER_CHUNK_MAP_ENTRY.equals(target) || PLAYER_CHUNK_MAP_ENTRY.equals(name);
-            if (!chunk && !world && !provider && !cache && !anvil && !netHandler && !chunkMapEntry) {
+            boolean viewFrustum = VIEW_FRUSTUM.equals(target) || VIEW_FRUSTUM.equals(name);
+            boolean renderGlobal = RENDER_GLOBAL.equals(target) || RENDER_GLOBAL.equals(name);
+            if (!chunk && !world && !provider && !cache && !anvil && !netHandler && !chunkMapEntry
+                    && !viewFrustum && !renderGlobal) {
                 return basicClass;
             }
 
@@ -99,6 +104,12 @@ public final class SkyCoreTransformer implements IClassTransformer {
             }
             if (chunkMapEntry) {
                 changed |= patchPlayerChunkMapEntry(cn);
+            }
+            if (viewFrustum) {
+                changed |= patchViewFrustum(cn);
+            }
+            if (renderGlobal) {
+                changed |= patchRenderGlobal(cn);
             }
             if (!changed) {
                 System.out.println("[SkyCore] " + target + ": no 256-site matched (nothing changed)");
@@ -298,6 +309,53 @@ public final class SkyCoreTransformer implements IClassTransformer {
         boolean changed = false;
         for (MethodNode mn : cn.methods) {
             changed |= patchArraySize(mn, "net/minecraft/world/chunk/storage/ExtendedBlockStorage");
+        }
+        return changed;
+    }
+
+    // -------------------------------------------------- ViewFrustum (client)
+
+    /** ViewFrustum.setCountChunksXYZ：countChunksY = 16 → sectionCount()（垂直渲染格 = 64 段）。 */
+    private static boolean patchViewFrustum(ClassNode cn) {
+        boolean changed = false;
+        for (MethodNode mn : cn.methods) {
+            if (("func_178159_a".equals(mn.name) || "setCountChunksXYZ".equals(mn.name))
+                    && "(I)V".equals(mn.desc)) {
+                changed |= replaceConst(mn, 16, "sectionCount");
+            }
+        }
+        return changed;
+    }
+
+    // -------------------------------------------------- RenderGlobal (client)
+
+    /** RenderGlobal：getRenderChunkOffset 的 256 → maxY；renderEntities 的 256.0 → maxY(double)。 */
+    private static boolean patchRenderGlobal(ClassNode cn) {
+        boolean changed = false;
+        for (MethodNode mn : cn.methods) {
+            if (("func_181562_a".equals(mn.name) || "getRenderChunkOffset".equals(mn.name))
+                    && mn.desc.startsWith("(Lnet/minecraft/util/math/BlockPos;")) {
+                changed |= replaceConst(mn, 256, "maxY");
+            } else if ("func_180446_a".equals(mn.name) || "renderEntities".equals(mn.name)) {
+                changed |= replaceDoubleConst(mn, 256.0D, "maxYDouble");
+            }
+        }
+        return changed;
+    }
+
+    /** 把 LDC 的 double 常量换成 INVOKESTATIC SkyCoreHooks.&lt;hook&gt;()D。 */
+    private static boolean replaceDoubleConst(MethodNode mn, double value, String hook) {
+        boolean changed = false;
+        for (AbstractInsnNode insn : mn.instructions.toArray()) {
+            if (!(insn instanceof LdcInsnNode)) {
+                continue;
+            }
+            LdcInsnNode ldc = (LdcInsnNode) insn;
+            if (ldc.cst instanceof Double && ((Double) ldc.cst).doubleValue() == value) {
+                mn.instructions.set(ldc,
+                        new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, hook, "()D", false));
+                changed = true;
+            }
         }
         return changed;
     }

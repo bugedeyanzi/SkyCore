@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "skycore"
-version = "0.5.0"
+version = "0.6.0"
 
 base {
     archivesName.set("SkyCore-1.12.2")

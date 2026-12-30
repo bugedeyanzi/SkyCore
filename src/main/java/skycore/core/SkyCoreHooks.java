@@ -37,6 +37,11 @@ public final class SkyCoreHooks {
         return maxY - 1;
     }
 
+    /** maxY 作为 double（渲染代码里 entity.posY 比较用）。 */
+    public static double maxYDouble() {
+        return maxY;
+    }
+
     public static int sectionCount() {
         return (maxY - minY) >> 4;
     }

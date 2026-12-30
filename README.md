@@ -11,7 +11,7 @@ A from-scratch 1.12.2 world-height core mod. Default world height: **1024** bloc
 - ✅ Cleanroom 0.7.0 之前 / Cleanroom before 0.7.0
 - ❌ Cleanroom 0.7.0 及以后 / Cleanroom 0.7.0 and later（无法启用：日志 4 行说明，游戏照常运行，不崩）
 
-> ⚠️ 状态：**0.5.0** —— 段存储 + 高度判断 + Anvil 存读档 + 网络段位图（long）+ 光照 + 服务端高处增量更新已构建。仍**不建议实机**：渲染（RenderChunk/ViewFrustum 段数）还没适配。
+> ⚠️ 状态：**0.6.0** —— 段存储 + 高度判断 + Anvil 存读档 + 网络段位图（long）+ 光照 + 服务端高处增量更新 + 客户端渲染格（64 段）已构建。**尚未实机验证**；OptiFine / Nothirium 等渲染 mod 未适配。
 
 ## 与 CaveBiomesAPI 的关系
 
@@ -41,7 +41,7 @@ A from-scratch 1.12.2 world-height core mod. Default world height: **1024** bloc
 | 0.4.0 | 光照扩展（enqueueRelightChecks 覆盖全部段） | ✅ |
 | 0.5.0 | 服务端增量更新（PlayerChunkMapEntry 高处改动） | ✅ |
 | 0.5.1 | 世界边界 / 杂项 | ⏳ |
-| 0.6.0 | 渲染（RenderChunk / ViewFrustum） | ⏳ |
+| 0.6.0 | 渲染（ViewFrustum 渲染格 16→64 段、RenderGlobal 256→maxY） | ✅ |
 | 0.7.0 | 生成 API + 文档 | ⏳ |
 | 1.0.0 | 2048 预留档（128 段） | ⏳ |
 

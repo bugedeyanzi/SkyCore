@@ -1,5 +1,20 @@
 # SkyCore 更新日志 / Changelog
 
+## 0.6.0 — 2026-12-31
+
+渲染：客户端垂直渲染格 16 段 → 64 段。
+
+- `ViewFrustum.setCountChunksXYZ`：`countChunksY = 16` → `SkyCoreHooks.sectionCount()`（64）
+  - 垂直渲染格从 16 行(Grid) 变为 64 行，覆盖 Y 0..1023
+  - min_world_y 固定 0，不需要原点偏移（0.1.x 只支持 min=0）
+- `RenderGlobal`：
+  - `getRenderChunkOffset`：`blockpos.getY() < 256` → `< maxY()`（渲染遍历不再截断在 256）
+  - `renderEntities`：`entity.posY >= 256.0D` → `>= maxY()`（高空实体的渲染过滤）
+- `SkyCoreHooks.maxYDouble()`：`maxY` 的 double 版
+- 版本号 0.6.0
+
+> ⚠️ 仍未实机；OptiFine/Nothirium 等其他渲染 mod 未适配。下一步：0.5.1 世界边界 / 杂项。
+
 ## 0.5.0 — 2026-12-30
 
 服务端增量更新：高处方块改动（section ≥ 32）。
