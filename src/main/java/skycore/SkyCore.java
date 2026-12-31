@@ -1,5 +1,6 @@
 package skycore;
 
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
@@ -19,7 +20,7 @@ public final class SkyCore {
 
     public static final String MOD_ID = "skycore";
     public static final String MOD_NAME = "SkyCore";
-    public static final String VERSION = "0.7.0";
+    public static final String VERSION = "0.8.0";
 
     private static Logger logger;
 
@@ -41,6 +42,13 @@ public final class SkyCore {
                 VERSION,
                 WorldHeightAPI.getMinY(), WorldHeightAPI.getMaxY(), WorldHeightAPI.getSectionCount(),
                 WorldHeightAPI.RESERVED_MAX_Y, WorldHeightAPI.RESERVED_MAX_SECTIONS);
+        if (Loader.isModLoaded("nothirium")) {
+            logger.info("[SkyCore] Nothirium detected: Nothirium rendering adapter is active (section limits -> {}).",
+                    WorldHeightAPI.getSectionCount());
+        }
+        if (Loader.isModLoaded("optifine")) {
+            logger.warn("[SkyCore] OptiFine detected: SkyCore does NOT adapt OptiFine; rendering above the vanilla height range may be broken.");
+        }
     }
 
     @Mod.EventHandler

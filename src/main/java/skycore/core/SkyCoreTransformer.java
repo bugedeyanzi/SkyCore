@@ -36,6 +36,9 @@ import java.io.InputStream;
  * </ul>
  *
  * <p>方法名：生产环境是 SRG 名（func_xxx），开发环境是 MCP 名 —— 两边都匹配。</p>
+ *
+ * <p>装了 Nothirium（客户端渲染 mod）时还会改它的类（见 {@link #patchNothirium}）；
+ * OptiFine 不适配。</p>
  */
 public final class SkyCoreTransformer implements IClassTransformer {
 
@@ -57,6 +60,14 @@ public final class SkyCoreTransformer implements IClassTransformer {
     private static final String COMMAND_COMPARE = "net.minecraft.command.CommandCompare";
     private static final String ENTITY = "net.minecraft.entity.Entity";
 
+    // Nothirium（可选客户端渲染 mod）：只有装了它这些类才会被加载
+    private static final String NOTHIRIUM_WORLD_UTIL = "meldexun.nothirium.mc.util.WorldUtil";
+    private static final String NOTHIRIUM_RENDER_CHUNK = "meldexun.nothirium.mc.renderer.chunk.RenderChunk";
+    private static final String NOTHIRIUM_DIRECTION_DOWN = "meldexun.nothirium.util.Direction$1";
+    private static final String NOTHIRIUM_CHUNK_RENDER_MANAGER = "meldexun.nothirium.mc.renderer.ChunkRenderManager";
+    private static final String NOTHIRIUM_GET_SECTION_DESC =
+            "(Lnet/minecraft/world/World;III)Lnet/minecraft/world/chunk/storage/ExtendedBlockStorage;";
+
     @Override
     public byte[] transform(String name, String transformedName, byte[] basicClass) {
         if (basicClass == null) {
@@ -66,6 +77,9 @@ public final class SkyCoreTransformer implements IClassTransformer {
         try {
             if (!SkyCoreHooks.shouldTransform()) {
                 return basicClass;
+            }
+            if (isNothiriumTarget(target) || isNothiriumTarget(name)) {
+                return patchNothirium(basicClass, isNothiriumTarget(target) ? target : name);
             }
             if (SPACKET_CHUNK_DATA.equals(target) || SPACKET_CHUNK_DATA.equals(name)) {
                 byte[] replacement = chunkDataReplacement();
@@ -585,6 +599,74 @@ public final class SkyCoreTransformer implements IClassTransformer {
                 }
             }
             return name;
+        }
+    }
+
+    // -------------------------------------------------------------- Nothirium
+
+    private static boolean isNothiriumTarget(String className) {
+        return NOTHIRIUM_WORLD_UTIL.equals(className)
+                || NOTHIRIUM_RENDER_CHUNK.equals(className)
+                || NOTHIRIUM_DIRECTION_DOWN.equals(className)
+                || NOTHIRIUM_CHUNK_RENDER_MANAGER.equals(className);
+    }
+
+    /**
+     * Nothirium（客户端渲染 mod）适配：它用自己的区块渲染器替换了原版渲染，
+     * 有几处写死了原版「16 段」——段号 ≥16 会被当成越界（Y 256 以上不画 / 不刷新）。
+     * 把这几处的 16 换成 {@link SkyCoreHooks#sectionCount()}（maxY=256 时仍是 16）。
+     *
+     * <ul>
+     *   <li>{@code WorldUtil.getSection(World,int,int,int)}：段号上限（≥16 返回 null）</li>
+     *   <li>{@code RenderChunk.markDirty()}：段号上限（≥16 只 setAllVisible，不刷新）</li>
+     *   <li>{@code Direction$1.isFaceCulled(...)}（DOWN）：段号 ≥16 就把底面剔除</li>
+     *   <li>{@code ChunkRenderManager.totalSections()}：F3 统计里的 Math.min(r, 16)</li>
+     * </ul>
+     *
+     * <p>注意 {@code Direction$2}（UP）里的 16 是 {@code getY() + 16} 的段高，不能动。</p>
+     */
+    private static byte[] patchNothirium(byte[] basicClass, String target) {
+        try {
+            ClassNode cn = new ClassNode(Opcodes.ASM5);
+            new ClassReader(basicClass).accept(cn, 0);
+            boolean changed = false;
+            if (NOTHIRIUM_WORLD_UTIL.equals(target)) {
+                for (MethodNode mn : cn.methods) {
+                    if ("getSection".equals(mn.name) && NOTHIRIUM_GET_SECTION_DESC.equals(mn.desc)) {
+                        changed |= replaceConst(mn, 16, "sectionCount");
+                    }
+                }
+            } else if (NOTHIRIUM_RENDER_CHUNK.equals(target)) {
+                for (MethodNode mn : cn.methods) {
+                    if ("markDirty".equals(mn.name) && "()V".equals(mn.desc)) {
+                        changed |= replaceConst(mn, 16, "sectionCount");
+                    }
+                }
+            } else if (NOTHIRIUM_DIRECTION_DOWN.equals(target)) {
+                for (MethodNode mn : cn.methods) {
+                    if ("isFaceCulled".equals(mn.name)) {
+                        changed |= replaceConst(mn, 16, "sectionCount");
+                    }
+                }
+            } else if (NOTHIRIUM_CHUNK_RENDER_MANAGER.equals(target)) {
+                for (MethodNode mn : cn.methods) {
+                    if ("totalSections".equals(mn.name) && "()I".equals(mn.desc)) {
+                        changed |= replaceConst(mn, 16, "sectionCount");
+                    }
+                }
+            }
+            if (!changed) {
+                System.out.println("[SkyCore] " + target + ": no Nothirium 16-section site matched (nothing changed)");
+                return basicClass;
+            }
+            ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+            cn.accept(cw);
+            System.out.println("[SkyCore] transformer patched " + target + " (Nothirium)");
+            return cw.toByteArray();
+        } catch (Throwable t) {
+            System.err.println("[SkyCore] Nothirium transformer failed on " + target + ": " + t);
+            t.printStackTrace();
+            return basicClass;
         }
     }
 

@@ -1,5 +1,20 @@
 # SkyCore 更新日志 / Changelog
 
+## 0.8.0 — 2026-12-31
+
+Nothirium 渲染适配（OptiFine 不适配）。
+
+- Nothirium 适配（coremod 改 Nothirium 自己的类；没装 Nothirium 时完全不生效）
+  - `meldexun.nothirium.mc.util.WorldUtil.getSection(World,int,int,int)`：段号上限 `16` → `sectionCount()`（≥16 段不再返回 null）
+  - `meldexun.nothirium.mc.renderer.chunk.RenderChunk.markDirty()`：段号上限 `16` → `sectionCount()`
+  - `meldexun.nothirium.util.Direction$1.isFaceCulled(...)`（DOWN）：`sectionY >= 16` → `>= sectionCount()`
+  - `meldexun.nothirium.mc.renderer.ChunkRenderManager.totalSections()`：F3 统计 `Math.min(r, 16)` → `Math.min(r, sectionCount())`
+  - `Direction$2`（UP）里的 16 是 `getY() + 16`（段高），不动
+- `SkyCore.preInit`：检测到 Nothirium 打一行 info；检测到 OptiFine 打一行 warn（OptiFine 不适配）
+- 版本号 0.8.0
+
+> ⚠️ 仍未实机；Nothirium 适配同样还没实机验证。
+
 ## 0.7.0 — 2026-12-31
 
 生成 API + 文档。

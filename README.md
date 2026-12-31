@@ -11,7 +11,7 @@ A from-scratch 1.12.2 world-height core mod. Default world height: **1024** bloc
 - ✅ Cleanroom 0.7.0 之前 / Cleanroom before 0.7.0
 - ❌ Cleanroom 0.7.0 及以后 / Cleanroom 0.7.0 and later（无法启用：日志 4 行说明，游戏照常运行，不崩）
 
-> ⚠️ 状态：**0.7.0** —— 段存储 + 高度判断 + 存档 + 网络 + 光照 + 服务端增量更新 + 客户端渲染 + 命令边界 + 生成 API 均已构建。**尚未实机验证**；OptiFine / Nothirium 等渲染 mod 未适配。
+> ⚠️ 状态：**0.8.0** —— 段存储 + 高度判断 + 存档 + 网络 + 光照 + 服务端增量更新 + 客户端渲染 + 命令边界 + 生成 API + Nothirium 适配均已构建。**尚未实机验证**；OptiFine 不适配。
 
 ## 与 CaveBiomesAPI 的关系
 
@@ -30,6 +30,15 @@ A from-scratch 1.12.2 world-height core mod. Default world height: **1024** bloc
 
 - `/skycore info` — 显示当前高度范围与段数
 
+## 渲染 mod 兼容
+
+- **Nothirium**：✅ 适配（0.8.0 起）。coremod 把 Nothirium 里写死原版「16 段」的 4 处换成运行时段数 `sectionCount()`：
+  `WorldUtil.getSection`、`RenderChunk.markDirty`、`Direction$1.isFaceCulled`（DOWN）、`ChunkRenderManager.totalSections`。
+  没装 Nothirium 时这些改写不会发生。
+  - 注意：Nothirium 的竖向渲染窗口是「镜头所在段 ± 渲染距离（段）」（它自己的设计），站在低处时高过该窗口的部分要飞上去才看得到。
+- **OptiFine**：❌ 不适配。检测到会在日志里打一行 warn。
+- Celeritas 等其他渲染 mod：未适配。
+
 ## 路线图
 
 | 阶段 | 内容 | 状态 |
@@ -43,6 +52,7 @@ A from-scratch 1.12.2 world-height core mod. Default world height: **1024** bloc
 | 0.6.0 | 渲染（ViewFrustum 渲染格 16→64 段、RenderGlobal 256→maxY） | ✅ |
 | 0.6.1 | 世界边界 / 杂项（命令 Y 限制、实体出生钳制） | ✅ |
 | 0.7.0 | 生成 API（`ChunkHeightAPI`）+ 文档 | ✅ |
+| 0.8.0 | 渲染 mod 适配：Nothirium（OptiFine 不适配） | ✅ |
 | 1.0.0 | 2048 预留档（128 段） | ⏳ |
 
 ## 构建
