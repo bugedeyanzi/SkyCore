@@ -42,4 +42,22 @@ public final class WorldHeightAPI {
     public static boolean isInsideHeight(int y) {
         return y >= getMinY() && y < getMaxY();
     }
+
+    /** 段索引 → 该段最低的世界 Y（minY + section * 16）。 */
+    public static int sectionStartY(int sectionIndex) {
+        return getMinY() + (sectionIndex << 4);
+    }
+
+    /** 段索引是否在当前高度范围内。 */
+    public static boolean isSectionInRange(int sectionIndex) {
+        return sectionIndex >= 0 && sectionIndex < getSectionCount();
+    }
+
+    /** 把 y 夹到 [minY, maxY - 1]。 */
+    public static int clampY(int y) {
+        if (y < getMinY()) {
+            return getMinY();
+        }
+        return Math.min(y, getMaxY() - 1);
+    }
 }

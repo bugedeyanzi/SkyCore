@@ -11,7 +11,7 @@ A from-scratch 1.12.2 world-height core mod. Default world height: **1024** bloc
 - ✅ Cleanroom 0.7.0 之前 / Cleanroom before 0.7.0
 - ❌ Cleanroom 0.7.0 及以后 / Cleanroom 0.7.0 and later（无法启用：日志 4 行说明，游戏照常运行，不崩）
 
-> ⚠️ 状态：**0.6.0** —— 段存储 + 高度判断 + Anvil 存读档 + 网络段位图（long）+ 光照 + 服务端高处增量更新 + 客户端渲染格（64 段）已构建。**尚未实机验证**；OptiFine / Nothirium 等渲染 mod 未适配。
+> ⚠️ 状态：**0.7.0** —— 段存储 + 高度判断 + 存档 + 网络 + 光照 + 服务端增量更新 + 客户端渲染 + 命令边界 + 生成 API 均已构建。**尚未实机验证**；OptiFine / Nothirium 等渲染 mod 未适配。
 
 ## 与 CaveBiomesAPI 的关系
 
@@ -42,12 +42,17 @@ A from-scratch 1.12.2 world-height core mod. Default world height: **1024** bloc
 | 0.5.0 | 服务端增量更新（PlayerChunkMapEntry 高处改动） | ✅ |
 | 0.6.0 | 渲染（ViewFrustum 渲染格 16→64 段、RenderGlobal 256→maxY） | ✅ |
 | 0.6.1 | 世界边界 / 杂项（命令 Y 限制、实体出生钳制） | ✅ |
-| 0.7.0 | 生成 API + 文档 | ⏳ |
+| 0.7.0 | 生成 API（`ChunkHeightAPI`）+ 文档 | ✅ |
 | 1.0.0 | 2048 预留档（128 段） | ⏳ |
 
 ## 构建
 
 GitHub Actions 自动构建（push 到 `main` 触发，产物在 Actions artifact）。构建环境是原版 Forge 1.12.2（Forge 14.23.5.2860，Java 8 字节码，Gradle 9.9.4 + RetroFuturaGradle 2.0.6）。
+
+## API（给其他 mod）
+
+见 [docs/API.md](docs/API.md)（中文）/ [docs/API.en.md](docs/API.en.md)（English）：
+`WorldHeightAPI`（高度查询）与 `ChunkHeightAPI`（生成阶段写 256 以上方块）。
 
 ## 许可证
 

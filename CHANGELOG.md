@@ -1,5 +1,18 @@
 # SkyCore 更新日志 / Changelog
 
+## 0.7.0 — 2026-12-31
+
+生成 API + 文档。
+
+- 新增 `skycore.api.ChunkHeightAPI`（给地形 mod 在生成阶段写高处方块）：
+  - `setBlockState(chunk, x, y, z, state)` / `getBlockState(chunk, x, y, z)`（y 可 ≥ 256，段为空时自动创建）
+  - `refreshHeightMap(chunk)` / `refreshSkylightMap(chunk)`（反射调 generateHeightMap / generateSkylightMap）
+- `skycore.api.WorldHeightAPI` 扩展：`sectionStartY(int)`、`isSectionInRange(int)`、`clampY(int)`
+- 文档：`docs/API.md`（中文）、`docs/API.en.md`（英文）
+- 版本号 0.7.0
+
+> ⚠️ 仍未实机；OptiFine / Nothirium 未适配。
+
 ## 0.6.1 — 2026-12-31
 
 世界边界 / 杂项：把剩余写死 256 的地方接到 maxY。
